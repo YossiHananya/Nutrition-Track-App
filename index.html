@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0a3d2e">
+<title>NutriControl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --bg:#f5f2eb;--surface:#fff;--primary:#0a3d2e;--primary-light:#1a6b50;
+  --accent:#c8a96e;--accent-light:#f0e6d0;
+  --danger:#c0392b;--danger-light:#fdecea;
+  --success:#1a6b50;--success-light:#e8f5f0;
+  --text:#1a1a1a;--text-muted:#7a7a6e;--border:#e5e0d5;
+  --radius:16px;--shadow:0 4px 24px rgba(10,61,46,.08);--shadow-lg:0 12px 48px rgba(10,61,46,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Rubik,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;direction:rtl}
+.hidden{display:none!important}
+#auth-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--primary)}
+.auth-logo{font-family:"DM Serif Display",serif;font-size:36px;color:#fff;margin-bottom:8px}
+.auth-sub{color:rgba(255,255,255,.6);font-size:14px;margin-bottom:32px}
+.auth-card{background:#fff;border-radius:20px;padding:28px;width:100%;max-width:360px;box-shadow:var(--shadow-lg)}
+.auth-tabs{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:20px}
+.auth-tab{flex:1;padding:8px;border:none;border-radius:8px;font-family:Rubik,sans-serif;font-size:14px;cursor:pointer;background:transparent;color:var(--text-muted)}
+.auth-tab.active{background:#fff;color:var(--primary);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:14px;background:var(--surface);color:var(--text);outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--primary)}
+.form-group textarea{height:72px;resize:none}
+.btn{width:100%;padding:12px;border:none;border-radius:12px;font-family:Rubik,sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-light)}
+.btn-secondary{background:var(--bg);color:var(--text);border:1.5px solid var(--border)}
+.btn-excel{background:#1a7a40;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-sm{padding:7px 14px;font-size:13px;width:auto}
+#app{display:none;flex-direction:column;min-height:100vh;max-width:430px;margin:0 auto;padding-bottom:72px}
+.page{display:none;padding:20px 16px;flex:1}
+.page.active{display:block}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid var(--border);display:flex;z-index:100;box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px;border:none;background:transparent;cursor:pointer;font-family:Rubik,sans-serif;font-size:11px;color:var(--text-muted);transition:color .2s;position:relative}
+.nav-item.active{color:var(--primary)}
+.nav-icon{font-size:20px;margin-bottom:2px}
+.nav-badge{position:absolute;top:6px;right:calc(50% - 20px);background:var(--danger);color:#fff;font-size:10px;border-radius:10px;padding:1px 5px;font-weight:700}
+.card{background:#fff;border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card-title{font-size:14px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.page-title{font-family:"DM Serif Display",serif;font-size:26px;color:var(--primary);margin-bottom:4px}
+.page-subtitle{font-size:13px;color:var(--text-muted);margin-bottom:16px}
+.points-hero{background:var(--primary);border-radius:20px;padding:24px;color:#fff;margin-bottom:16px}
+.month-label{font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.points-main{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.points-number{font-family:"DM Serif Display",serif;font-size:52px;line-height:1}
+.points-target{font-size:16px;opacity:.7}
+.progress-bar-wrap{background:rgba(255,255,255,.2);border-radius:8px;height:8px;overflow:hidden;margin-bottom:8px}
+.progress-bar-fill{height:100%;background:#fff;border-radius:8px;transition:width .6s ease}
+.progress-label{font-size:12px;opacity:.7}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:#fff;border-radius:14px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+.stat-icon{font-size:20px;margin-bottom:4px}
+.stat-num{font-family:"DM Serif Display",serif;font-size:24px;color:var(--primary)}
+.stat-label{font-size:11px;color:var(--text-muted)}
+.activity-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.activity-item:last-child{border-bottom:none}
+.activity-icon{width:40px;height:40px;background:var(--accent-light);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.activity-info{flex:1}
+.activity-title{font-weight:600;font-size:14px;margin-bottom:2px}
+.activity-meta{font-size:12px;color:var(--text-muted)}
+.activity-points{font-family:"DM Serif Display",serif;font-size:18px;color:var(--primary);white-space:nowrap}
+.pill-group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pill{padding:8px 16px;border:1.5px solid var(--border);border-radius:20px;background:transparent;font-family:Rubik,sans-serif;font-size:13px;cursor:pointer;transition:all .2s;color:var(--text)}
+.pill.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.section-label{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 10px}
+.sub-pill{padding:6px 14px;border:1.5px solid var(--border);border-radius:20px;background:transparent;font-family:Rubik,sans-serif;font-size:13px;cursor:pointer;transition:all .2s;color:var(--text);white-space:nowrap}
+.sub-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.points-preview{background:var(--accent-light);border-radius:12px;padding:14px;text-align:center;margin-top:16px}
+.points-preview-label{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.points-preview-num{font-family:"DM Serif Display",serif;font-size:36px;color:var(--primary)}
+.nutri-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.nutri-row:last-child{border-bottom:none}
+.nutri-avatar{width:44px;height:44px;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.nutri-info{flex:1}
+.nutri-name{font-weight:600;font-size:14px;margin-bottom:2px}
+.nutri-meta{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.mini-bar{background:var(--border);border-radius:4px;height:4px;overflow:hidden}
+.mini-bar-fill{height:100%;background:var(--primary);border-radius:4px;transition:width .4s}
+.nutri-pts{text-align:center}
+.pts-num{font-family:"DM Serif Display",serif;font-size:20px;color:var(--primary)}
+.pts-pct{font-size:11px;color:var(--text-muted)}
+.rule-card{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.rule-card:last-child{border-bottom:none}
+.rule-icon{width:40px;height:40px;background:var(--accent-light);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.rule-info{flex:1}
+.rule-name{font-weight:600;font-size:14px;margin-bottom:2px}
+.rule-desc{font-size:12px;color:var(--text-muted)}
+#trend-bars{display:flex;align-items:flex-end;gap:6px;height:72px}
+.month-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
+.month-bar{width:100%;background:var(--accent-light);border-radius:4px 4px 0 0;transition:height .4s}
+.month-bar.current{background:var(--primary)}
+.month-bar.future{background:var(--border);opacity:.5}
+.month-bar-label{font-size:10px;color:var(--text-muted);margin-top:4px;text-align:center}
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center}
+#modal-overlay.hidden{display:none}
+#modal-body{background:#fff;border-radius:20px 20px 0 0;padding:24px;width:100%;max-width:430px;max-height:85vh;overflow-y:auto}
+.modal-title{font-family:"DM Serif Display",serif;font-size:22px;color:var(--primary);margin-bottom:16px}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;z-index:2000;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+.timed-group{background:var(--accent-light);border-radius:12px;padding:14px;margin-top:8px}
+.text-muted{color:var(--text-muted);font-size:13px}
+.month-pill{display:inline-flex;flex-direction:column;align-items:center;padding:8px 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;transition:all .2s;white-space:nowrap;font-family:Rubik,sans-serif;gap:2px}
+.month-pill:hover{border-color:var(--primary);background:var(--success-light)}
+.month-pill.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.month-pill .mp-month{font-size:13px;font-weight:600}
+.month-pill .mp-target{font-size:10px;opacity:.7}
+.month-pill.future{opacity:.65}
+.month-pill.future.active{opacity:1}
+#month-scroller-wrap::-webkit-scrollbar,#admin-month-scroller-wrap::-webkit-scrollbar{display:none}
+.date-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* Desktop date picker */
+@media (hover:hover) and (pointer:fine){
+  .date-wrapper{position:relative}
+  .date-wrapper input[type="date"]{
+    position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;
+  }
+  .date-il-display{
+    width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;
+    font-family:Rubik,sans-serif;font-size:14px;background:var(--surface);color:var(--text);
+    display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+    transition:border .2s;user-select:none;
+  }
+  .date-il-display:hover{border-color:var(--primary)}
+  .date-il-display .cal-icon{font-size:16px;opacity:.5}
+}
+@media not all and (hover:hover) and (pointer:fine){
+  .date-il-display{display:none}
+  .date-wrapper input[type="date"]{position:static;opacity:1;width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:14px;background:var(--surface);color:var(--text);direction:ltr}
+}
+</style>
+</head>
+<body>
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-logo">NutriControl</div>
+  <div class="auth-sub">מערכת ניהול תפוקות תזונאים</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="showAuthTab('login',this)">כניסה</button>
+      <button class="auth-tab" onclick="showAuthTab('register',this)">הרשמה</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group"><label>אימייל</label><input type="email" id="login-email"></div>
+      <div class="form-group"><label>סיסמה</label><input type="password" id="login-pass"></div>
+      <button class="btn btn-primary" onclick="doLogin()">כניסה למערכת</button>
+    </div>
+    <div id="register-form" class="hidden">
+      <div class="form-group"><label>שם מלא</label><input type="text" id="reg-name"></div>
+      <div class="form-group"><label>אימייל</label><input type="email" id="reg-email"></div>
+      <div class="form-group"><label>סיסמה</label><input type="password" id="reg-pass"></div>
+      <button class="btn btn-primary" onclick="doRegister()">הרשמה</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+
+  <!-- NUTRITIONIST PAGES -->
+  <div id="nutri-pages" class="hidden">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title" id="dash-greeting">בוקר טוב 👋</div>
+      <div class="page-subtitle" id="dash-name"></div>
+      <div id="dash-month" style="font-size:13px;color:var(--text-muted);margin-bottom:16px"></div>
+
+      <!-- Pay card -->
+      <div class="card" style="background:var(--primary);color:#fff;padding:20px;margin-bottom:16px">
+        <div style="font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">💰 אמדן שכר חודשי</div>
+        <div id="dash-pay" style="font-size:28px;font-family:'DM Serif Display',serif">...</div>
+      </div>
+
+      <div class="points-hero">
+        <div class="month-label" id="dash-month-label"></div>
+        <div class="points-main">
+          <div class="points-number" id="dash-pts">0</div>
+          <div class="points-target" id="dash-target">/ 0 נקודות</div>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="dash-progress" style="width:0%"></div></div>
+        <div class="progress-label" id="dash-progress-label">0% מהיעד החודשי</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-num" id="dash-total-logs">0</div><div class="stat-label">רשומות החודש</div></div>
+        <div class="stat-card"><div class="stat-icon">🎯</div><div class="stat-num" id="dash-pct-display">0%</div><div class="stat-label">הושלם מהיעד</div></div>
+      </div>
+      <!-- Trend chart -->
+      <div class="card" style="margin-bottom:12px;overflow:hidden;background:var(--primary);color:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="card-title" style="margin-bottom:0;color:rgba(255,255,255,.7);font-size:12px">📈 נקודות השבוע הנוכחי</div>
+          <div id="trend-total-label" style="font-size:12px;color:rgba(255,255,255,.6)"></div>
+        </div>
+        <div id="trend-bars" style="display:flex;align-items:flex-end;gap:3px;height:96px;overflow:visible"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:rgba(255,255,255,.4);padding:0 2px">
+          <span>א׳</span><span>ב׳</span><span>ג׳</span><span>ד׳</span><span>ה׳</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🕐 פעילויות אחרונות</div>
+        <div id="recent-activity-list"><p class="text-muted">אין פעילויות עדיין.</p></div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="page" id="page-log">
+      <div class="page-title">רישום פעילות</div>
+      <p class="page-subtitle">בחר סוג פעילות ורשום</p>
+      <div class="section-label">סוג פעילות</div>
+      <div class="pill-group" id="cat-pills">
+        <button class="pill" onclick="selectCategory(this,'assessment')">הערכה תזונתית</button>
+        <button class="pill" onclick="selectCategory(this,'followup')">מעקב חוזר</button>
+        <button class="pill" onclick="selectCategory(this,'general')">כללי</button>
+        <button class="pill" onclick="selectCategory(this,'non-clinical')">פעולות לא טיפוליות</button>
+      </div>
+      <div id="sub-activity-fields">
+        <div class="section-label">בחר תת-סוג</div>
+        <div id="sub-pill-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div>
+        <div id="non-clinical-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div>
+        <div id="timed-group" class="timed-group hidden">
+          <div class="form-group" style="margin-bottom:0"><label>משך בדקות</label><input type="number" id="timed-duration" placeholder="לדוגמה: 45" min="1" oninput="calcPoints()"></div>
+        </div>
+      </div>
+      <!-- Date: native calendar, IL format display on desktop -->
+      <div class="form-group" style="margin-top:16px"><label>תאריך</label>
+        <div class="date-wrapper">
+          <input type="date" id="log-date" onchange="updateDateDisplay()">
+          <div class="date-il-display" onclick="openDatePicker()">
+            <span id="log-date-display" style="font-weight:600;color:var(--primary);letter-spacing:.5px">בחר תאריך</span>
+            <span class="cal-icon">📅</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-group"><label>הערות (אופציונלי)</label><textarea id="log-notes" placeholder="הערות נוספות…"></textarea></div>
+      <div class="points-preview">
+        <div class="points-preview-label">נקודות לרישום</div>
+        <div class="points-preview-num" id="points-display">0</div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="submitLog()">✅ רשום פעילות</button>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="page-title">היסטוריה</div>
+      <p class="page-subtitle">פעילויות לפי חודש</p>
+
+      <!-- Month scroller -->
+      <div id="month-scroller-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-bottom:12px">
+        <div id="month-scroller" style="display:flex;gap:8px;padding:4px 2px;min-width:max-content"></div>
+      </div>
+
+      <!-- Filter + sort -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <select id="hist-cat-filter" onchange="applyHistFilters()" style="flex:1;min-width:130px;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:13px;background:var(--surface)">
+          <option value="">כל סוגי הפעילות</option>
+          <option value="assessment">הערכה תזונתית</option>
+          <option value="followup">מעקב חוזר</option>
+          <option value="general">כללי</option>
+          <option value="non-clinical">פעולות לא טיפוליות</option>
+        </select>
+        <select id="hist-sort" onchange="applyHistFilters()" style="flex:1;min-width:130px;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:13px;background:var(--surface)">
+          <option value="date-desc">תאריך — חדש לישן</option>
+          <option value="date-asc">תאריך — ישן לחדש</option>
+          <option value="pts-desc">נקודות — גבוה לנמוך</option>
+          <option value="pts-asc">נקודות — נמוך לגבוה</option>
+        </select>
+      </div>
+
+      <!-- Export buttons -->
+      <button class="btn btn-excel" onclick="exportNutriExcel()" style="margin-bottom:8px">⬇️ ייצוא חודש לאקסל</button>
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button class="btn btn-secondary btn-sm" onclick="exportNutriPeriod('quarter')" style="flex:1;font-size:12px">📊 רבעוני</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportNutriPeriod('year')" style="flex:1;font-size:12px">📊 שנתי</button>
+      </div>
+
+      <div id="history-stats"></div>
+      <!-- Monthly trend in history -->
+      <div class="card" style="margin-bottom:12px;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="card-title" style="margin-bottom:0">📈 מגמה חודשית — 6 חודשים</div>
+          <div style="display:flex;gap:10px;font-size:11px;color:var(--text-muted)">
+            <span style="display:flex;align-items:center;gap:3px"><span style="width:8px;height:8px;border-radius:2px;background:var(--primary);display:inline-block"></span>נצברו</span>
+            <span style="display:flex;align-items:center;gap:3px"><span style="width:8px;height:2px;border-top:1.5px dashed var(--accent);display:inline-block"></span>יעד</span>
+          </div>
+        </div>
+        <div id="hist-trend-bars" style="display:flex;align-items:flex-end;gap:4px;height:96px"></div>
+      </div>
+      <div id="history-list"><p class="text-muted">אין פעילויות עדיין.</p></div>
+    </div>
+
+    <nav id="nav-nutritionist">
+      <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">🏠</span>בית</button>
+      <button class="nav-item" onclick="showPage('log',this)"><span class="nav-icon">➕</span>רישום</button>
+      <button class="nav-item" onclick="showPage('history',this)"><span class="nav-icon">📋</span>היסטוריה</button>
+      <button class="nav-item" onclick="showScoringInfo()"><span class="nav-icon">📊</span>מודל</button>
+      <button class="nav-item" onclick="showProfileModal()"><span class="nav-icon">👤</span>פרופיל</button>
+    </nav>
+  </div>
+
+  <!-- ADMIN PAGES -->
+  <div id="admin-pages" class="hidden">
+    <div class="page active" id="page-admin">
+
+      <!-- Overview sub -->
+      <div id="admin-sub-overview">
+        <div class="page-title">סקירה</div>
+        <p class="page-subtitle">מצב חודשי לפי תזונאי</p>
+
+        <!-- Admin month scroller -->
+        <div id="admin-month-scroller-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-bottom:12px">
+          <div id="admin-month-scroller" style="display:flex;gap:8px;padding:4px 2px;min-width:max-content"></div>
+        </div>
+
+        <!-- Export -->
+        <div class="card">
+          <div class="card-title">📤 ייצוא לאקסל</div>
+          <button class="btn btn-excel" onclick="exportAdminExcel()" style="margin-bottom:8px">⬇️ ייצוא חודש לאקסל</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-secondary btn-sm" onclick="exportPeriodExcel('quarter')" style="flex:1;font-size:12px">📊 רבעוני</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportPeriodExcel('year')" style="flex:1;font-size:12px">📊 שנתי</button>
+          </div>
+        </div>
+
+        <div id="admin-nutri-list"></div>
+      </div>
+
+      <!-- Detail sub -->
+      <div id="admin-sub-detail" class="hidden">
+        <button onclick="showAdminSub('overview')" style="background:none;border:none;color:var(--primary);font-family:Rubik,sans-serif;font-size:14px;cursor:pointer;padding:0;margin-bottom:16px">← חזרה לרשימה</button>
+        <div id="nutri-detail-content"></div>
+      </div>
+
+      <!-- Rules sub -->
+      <div id="admin-sub-rules" class="hidden">
+        <div class="page-title">כללי ניקוד</div>
+        <p class="page-subtitle">הגדרת נקודות לכל פעילות</p>
+        <div class="card" style="margin-bottom:16px">
+          <button class="btn btn-primary" onclick="showAddRuleModal()">+ הוסף כלל</button>
+        </div>
+        <div id="rules-list"></div>
+      </div>
+
+      <!-- Settings sub -->
+      <div id="admin-sub-settings" class="hidden">
+        <div class="page-title">הגדרות</div>
+        <div class="card">
+          <div class="card-title">👤 חשבונות תזונאים</div>
+          <div id="admin-user-list" style="margin-bottom:16px"></div>
+          <button class="btn btn-secondary" onclick="showAddUserModal()">+ הוסף תזונאי/ת</button>
+        </div>
+      </div>
+    </div>
+
+    <nav id="nav-admin">
+      <button class="nav-item active" onclick="showAdminNav('overview',this)"><span class="nav-icon">📊</span>סקירה</button>
+      <button class="nav-item" onclick="showAdminNav('rules',this)"><span class="nav-icon">⚙️</span>כללים</button>
+      <button class="nav-item" onclick="showAdminNav('settings',this)"><span class="nav-icon">👥</span>משתמשים</button>
+      <button class="nav-item" onclick="showScoringInfo()"><span class="nav-icon">ℹ️</span>מודל</button>
+      <button class="nav-item" onclick="showProfileModal()"><span class="nav-icon">👤</span>פרופיל</button>
+    </nav>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay" class="hidden" onclick="closeModal(event)">
+  <div id="modal-body"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+
+// ═══ SUPABASE CLIENT ═══
+const SUPA_URL='https://msnqpxadpudrtxiikvhd.supabase.co';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1zbnFweGFkcHVkcnR4aWlrdmhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyMTg2MTQsImV4cCI6MjA4Nzc5NDYxNH0.Twtt-sEFrzdAH_KdyvYYtLORM5god9BrBkkUCrlJndQ';
+let supa;
+try{ supa=supabase.createClient(SUPA_URL,SUPA_KEY); }
+catch(e){ console.error('Supabase init failed',e); }
+
+// ── In-memory cache (loaded fresh on every login) ──────────────────
+let _users=[];
+let _rules=[];
+let _logs=[];
+
+// ── Generic helpers ────────────────────────────────────────────────
+async function sbAll(table){
+  const{data,error}=await supa.from(table).select('*');
+  if(error)throw error;
+  return data||[];
+}
+async function sbWhere(table,col,val){
+  const{data,error}=await supa.from(table).select('*').eq(col,val);
+  if(error)throw error;
+  return data||[];
+}
+async function sbInsert(table,obj){
+  const{data,error}=await supa.from(table).insert(obj).select().single();
+  if(error)throw error;
+  return data;
+}
+async function sbUpdate(table,id,obj){
+  const{error}=await supa.from(table).update(obj).eq('id',id);
+  if(error)throw error;
+}
+async function sbDelete(table,id){
+  const{error}=await supa.from(table).delete().eq('id',id);
+  if(error)throw error;
+}
+
+// ── Cache accessors (sync) ─────────────────────────────────────────
+function getRuleById(id){return _rules.find(r=>r.id===id)||{name:'?',icon:'📋',category:'',points:0,points_type:'fixed'};}
+function getMyLogs(){return [..._logs].sort((a,b)=>b.date.localeCompare(a.date));}
+
+// ── Load all data into cache after login ───────────────────────────
+async function loadCache(){
+  showLoading(true);
+  try{
+    [_rules,_users]=await Promise.all([sbAll('rules'),sbAll('users')]);
+    _logs=currentUser.role==='admin'
+      ? await sbAll('logs')
+      : await sbWhere('logs','user_id',currentUser.id);
+    // Normalise field names (supabase snake_case → camelCase used in UI)
+    _logs=_logs.map(l=>({...l,userId:l.user_id,ruleId:l.rule_id,pointsType:l.points_type,createdAt:new Date(l.created_at).getTime()}));
+    _rules=_rules.map(r=>({...r,pointsType:r.points_type}));
+  }catch(e){
+    showToast('שגיאה בטעינת נתונים: '+e.message);
+    console.error(e);
+  }finally{
+    showLoading(false);
+  }
+}
+
+// ── Session (localStorage for session token only) ──────────────────
+const SESSION={
+  get(){try{return JSON.parse(localStorage.getItem('nc_session'));}catch{return null;}},
+  set(v){localStorage.setItem('nc_session',JSON.stringify(v));},
+  clear(){localStorage.removeItem('nc_session');}
+};
+
+
+// ═══ CONSTANTS ═══
+const MHE=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const SHE={approved:'מאושר',pending:'ממתין',flagged:'מסומן'};
+let currentUser=null;
+let logState={category:null,selectedRuleId:null,nonClinicalRuleId:null};
+
+function catHe(cat){
+  return {assessment:'הערכה תזונתית',followup:'מעקב חוזר',general:'כללי','non-clinical':'פעולות לא טיפוליות'}[cat]||cat||'';
+}
+function fmtPts(n){const v=parseFloat(n)||0;return v%1===0?v.toString():(Math.round(v*100)/100).toString();}
+function fmtDate(d){if(!d)return'';const[y,m,dd]=d.split('-');return dd+'/'+m+'/'+y;}
+function tmKey(){const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;}
+function calcMonthlyTarget(year,month){
+  let days=0,total=new Date(year,month+1,0).getDate();
+  for(let d=1;d<=total;d++){const wd=new Date(year,month,d).getDay();if(wd>=0&&wd<=4)days++;}
+  return days*14;
+}
+function getMaxPay(user){const s=user.seniority||0;return s<2?2050:s<4?2870:4100;}
+function calcPay(user,pts,target){return Math.round(Math.min(1,target>0?pts/target:0)*getMaxPay(user));}
+
+
+
+// DB initialised via Supabase (schema + seed in SQL file)
+
+// ═══ AUTH ═══
+function showAuthTab(tab,btn){
+  document.querySelectorAll('.auth-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('login-form').classList.toggle('hidden',tab!=='login');
+  document.getElementById('register-form').classList.toggle('hidden',tab!=='register');
+}
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim().toLowerCase();
+  const pass=document.getElementById('login-pass').value;
+  if(!email||!pass){showToast('נא למלא אימייל וסיסמה');return;}
+  showLoading(true);
+  try{
+    const users=await sbWhere('users','email',email);
+    const user=users.find(u=>u.password===pass);
+    if(!user){showToast('אימייל או סיסמה שגויים');return;}
+    currentUser={...user,pointsType:user.points_type};
+    SESSION.set(user.id);
+    await loadCache();
+    document.getElementById('auth-screen').style.display='none';
+    launchApp();
+  }catch(e){showToast('שגיאת חיבור: '+e.message);}
+  finally{showLoading(false);}
+}
+async function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass=document.getElementById('reg-pass').value;
+  if(!name||!email||!pass){showToast('נא למלא את כל השדות');return;}
+  showLoading(true);
+  try{
+    const existing=await sbWhere('users','email',email);
+    if(existing.length){showToast('אימייל כבר קיים');return;}
+    const avatar=name.split(' ').map(w=>w[0]).join('').slice(0,2);
+    const newUser=await sbInsert('users',{
+      id:'u'+Date.now(),name,email,password:pass,
+      role:'nutritionist',seniority:0,avatar
+    });
+    currentUser=newUser;
+    SESSION.set(newUser.id);
+    await loadCache();
+    document.getElementById('auth-screen').style.display='none';
+    launchApp();
+  }catch(e){showToast('שגיאה בהרשמה: '+e.message);}
+  finally{showLoading(false);}
+}
+function doLogout(){
+  currentUser=null;_users=[];_rules=[];_logs=[];
+  SESSION.clear();
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  closeModal();
+}
+function launchApp(){
+  document.getElementById('app').style.display='flex';
+  histCurrentMonth=tmKey();
+  if(currentUser.role==='admin'){
+    document.getElementById('nutri-pages').classList.add('hidden');
+    document.getElementById('admin-pages').classList.remove('hidden');
+    adminCurrentMonth=tmKey();
+    renderAdmin();
+  } else {
+    document.getElementById('admin-pages').classList.add('hidden');
+    document.getElementById('nutri-pages').classList.remove('hidden');
+    renderDashboard();
+  }
+}
+
+// ═══ DATE SELECTS ═══
+function initDateSelects(){
+  const now=new Date();
+  const el=document.getElementById('log-date');
+  if(!el)return;
+  el.value=now.toISOString().split('T')[0];
+  updateDateDisplay();
+}
+function updateLogDate(){updateDateDisplay();}
+function openDatePicker(){
+  const el=document.getElementById('log-date');
+  if(!el)return;
+  // showPicker() is the modern API; fallback: make input briefly visible and click it
+  if(el.showPicker){
+    try{el.showPicker();return;}catch(e){}
+  }
+  // Fallback: temporarily make input visible at button position, click, then re-hide
+  const disp=document.querySelector('.date-il-display');
+  const rect=disp?disp.getBoundingClientRect():{top:200,left:10,width:300,height:42};
+  el.style.cssText=`position:fixed;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;height:${rect.height}px;opacity:0;z-index:9999;pointer-events:auto`;
+  el.focus();el.click();
+  setTimeout(()=>{el.style.cssText='position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';},300);
+}
+
+function updateDateDisplay(){
+  const el=document.getElementById('log-date');
+  const disp=document.getElementById('log-date-display');
+  if(!el||!disp)return;
+  if(!el.value){disp.textContent='בחר תאריך';return;}
+  const[y,m,d]=el.value.split('-');
+  disp.textContent=d+'.'+m+'.'+y;
+}
+
+// ═══ MONTH SCROLLER ═══
+function buildMonthScroller(scrollerId,currentKey,onClickFn){
+  const wrap=document.getElementById(scrollerId);
+  if(!wrap)return;
+  const now=new Date();
+  let html='';
+  for(let i=12;i>=-3;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const isFuture=i<0,isCur=i===0;
+    const target=calcMonthlyTarget(d.getFullYear(),d.getMonth());
+    const label=MHE[d.getMonth()]+"'"+(String(d.getFullYear()).slice(2));
+    const active=key===currentKey?' active':'';
+    const futureClass=isFuture?' future':'';
+    html+=`<button class="month-pill${active}${futureClass}" onclick="${onClickFn}('${key}')">
+      <span class="mp-month">${label}${isCur?' ●':''}</span>
+      <span class="mp-target">יעד: ${target}</span>
+    </button>`;
+  }
+  wrap.innerHTML=html;
+  const activeBtn=wrap.querySelector('.month-pill.active');
+  if(activeBtn)setTimeout(()=>activeBtn.scrollIntoView({inline:'center',behavior:'smooth'}),50);
+}
+
+// ═══ DASHBOARD ═══
+function drawGauge(pct){
+  // Semi-circle arc from 180° to 0° (left to right)
+  // Center: 110,110  Radius: 75
+  const cx=110,cy=110,r=75;
+  const startAngle=Math.PI;   // 180° = left
+  const endAngle=0;            // 0°   = right
+  const totalArc=Math.PI;      // 180°
+
+  function polar(angle){
+    return [cx+r*Math.cos(angle), cy+r*Math.sin(angle)];
+  }
+
+  // Background arc (full semi-circle)
+  const [bx1,by1]=polar(startAngle);
+  const [bx2,by2]=polar(endAngle);
+  const bgPath=`M ${bx1} ${by1} A ${r} ${r} 0 0 1 ${bx2} ${by2}`;
+
+  // Fill arc (0..pct)
+  const fillAngle=startAngle - (Math.min(pct,100)/100)*totalArc;
+  const [fx2,fy2]=polar(fillAngle);
+  const largeArc=Math.min(pct,100)>=50?1:0;
+  const fillPath=pct>0?`M ${bx1} ${by1} A ${r} ${r} 0 ${largeArc} 1 ${fx2} ${fy2}`:'';
+
+  const bgEl=document.getElementById('gauge-bg');
+  const fillEl=document.getElementById('gauge-fill');
+  const needleEl=document.getElementById('gauge-needle');
+  const pctEl=document.getElementById('gauge-pct');
+  const ptsEl=document.getElementById('gauge-pts');
+  const maxLbl=document.getElementById('gauge-max-label');
+  if(!bgEl)return;
+
+  bgEl.setAttribute('d',bgPath);
+  if(fillEl){
+    fillEl.setAttribute('d',fillPath||bgPath);
+    // Color gradient: red→yellow→green
+    const col=pct>=100?'#4ade80':pct>=70?'#fbbf24':pct>=40?'#fb923c':'#f87171';
+    fillEl.setAttribute('stroke',pct>0?col:'transparent');
+  }
+
+  // Needle rotation: -180° (left) to 0° (right)
+  if(needleEl){
+    const deg=-180+(Math.min(pct,100)/100)*180;
+    needleEl.style.transform=`rotate(${deg}deg)`;
+  }
+}
+
+function renderDashboard(){
+  const now=new Date(),h=now.getHours();
+  document.getElementById('dash-greeting').textContent=(h<12?'בוקר טוב':h<17?'צהריים טובים':'ערב טוב')+' 👋';
+  document.getElementById('dash-name').textContent=currentUser.name;
+  document.getElementById('dash-month').textContent=MHE[now.getMonth()]+' '+now.getFullYear();
+  const target=calcMonthlyTarget(now.getFullYear(),now.getMonth());
+  document.getElementById('dash-target').textContent='/ '+target+' נקודות';
+  document.getElementById('dash-month-label').textContent=MHE[now.getMonth()]+' '+now.getFullYear();
+  const logs=getMyLogs(),tm=tmKey();
+  const ml=logs.filter(l=>l.date.startsWith(tm));
+  const pts=ml.reduce((s,l)=>s+parseFloat(l.points||0),0);
+  const pct=Math.min(100,Math.round(pts/target*100));
+  document.getElementById('dash-pts').textContent=fmtPts(pts);
+  document.getElementById('dash-progress').style.width=pct+'%';
+  document.getElementById('dash-progress-label').textContent=pct+'% מהיעד החודשי ('+target+' נק.)';
+  document.getElementById('dash-total-logs').textContent=ml.length;
+  const pctEl=document.getElementById('dash-pct-display');
+  if(pctEl){
+    pctEl.textContent=pct+'%';
+    pctEl.style.color=pct>=100?'var(--success)':pct>=70?'var(--accent)':'var(--primary)';
+  }
+  const pay=calcPay(currentUser,pts,target),maxPay=getMaxPay(currentUser);
+  const ptVal=target>0?(maxPay/target).toFixed(2):0;
+  const payEl=document.getElementById('dash-pay');
+  if(payEl)payEl.innerHTML='<span style="font-family:\'DM Serif Display\',serif;font-size:26px">₪'+pay+'</span> <span style="opacity:.7;font-size:14px">/ ₪'+maxPay+'</span><div style="font-size:12px;opacity:.6;margin-top:2px">ערך נקודה: ₪'+ptVal+'</div>';
+  renderTrend(logs);
+  const recent=[...logs].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+  document.getElementById('recent-activity-list').innerHTML=recent.length?recent.map(l=>activityHTML(l,false)).join(''):'<p class="text-muted">אין פעילויות עדיין.</p>';
+}
+
+function renderTrend(logs){
+  // Show work days of the CURRENT WEEK (Sun–Thu), current month context
+  const now=new Date();
+  const todayDow=now.getDay(); // 0=Sun..6=Sat
+  // Find Sunday of current week
+  const weekStart=new Date(now);
+  weekStart.setDate(now.getDate()-todayDow);
+
+  const days=[];
+  for(let d=0;d<5;d++){  // Sun–Thu only
+    const date=new Date(weekStart);
+    date.setDate(weekStart.getDate()+d);
+    const key=date.toISOString().split('T')[0];
+    const pts=logs.filter(l=>l.date===key).reduce((s,l)=>s+parseFloat(l.points||0),0);
+    const isToday=d===todayDow;
+    const isFuture=date>now;
+    days.push({date,key,pts,dayNum:date.getDate(),isToday,isFuture,dow:d});
+  }
+
+  const CHART_H=68;
+  const dailyTarget=14; // daily point target
+  const max=Math.max(...days.map(d=>d.pts),dailyTarget,1);
+  const weekTotal=days.reduce((s,d)=>s+d.pts,0);
+  const el=document.getElementById('trend-bars');
+  if(!el)return;
+
+  const lbl=document.getElementById('trend-total-label');
+  if(lbl)lbl.textContent='סה"כ השבוע: '+fmtPts(weekTotal)+' נק.';
+
+  el.innerHTML=days.map((d)=>{
+    const barH=d.pts>0?Math.max(4,Math.round(d.pts/max*CHART_H)):0;
+    const targetH=Math.round(dailyTarget/max*CHART_H);
+    const pct=d.pts>=dailyTarget;
+    const color=d.isFuture?'var(--border)':d.isToday?'#fff':pct?'rgba(255,255,255,.85)':'rgba(255,255,255,.5)';
+    const textColor=d.isFuture?'rgba(255,255,255,.3)':d.isToday?'#fff':'rgba(255,255,255,.7)';
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;position:relative;height:${CHART_H+28}px">
+      <!-- daily target line -->
+      <div style="position:absolute;bottom:${20+targetH}px;left:0;right:0;border-top:1px dashed rgba(255,255,255,.35)"></div>
+      <!-- pts label above bar -->
+      ${d.pts>0?`<div style="position:absolute;bottom:${20+barH+3}px;font-size:9px;font-weight:700;color:${color};left:0;right:0;text-align:center">${fmtPts(d.pts)}</div>`:''}
+      <!-- bar -->
+      <div style="position:absolute;bottom:20px;left:4px;right:4px;height:${barH}px;background:${color};border-radius:3px 3px 0 0;transition:height .5s ease"></div>
+      <!-- baseline -->
+      <div style="position:absolute;bottom:18px;left:0;right:0;border-top:1px solid rgba(255,255,255,.2)"></div>
+      <!-- day number -->
+      <div style="position:absolute;bottom:5px;font-size:11px;font-weight:${d.isToday?700:400};color:${textColor}">${d.dayNum}</div>
+      <!-- today dot -->
+      ${d.isToday?`<div style="position:absolute;bottom:1px;width:4px;height:4px;border-radius:50%;background:#fff;left:50%;transform:translateX(-50%)"></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderMonthTrend(logs, containerId){
+  // History page shows last 6 months (monthly resolution)
+  const now=new Date();
+  const months=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const target=calcMonthlyTarget(d.getFullYear(),d.getMonth());
+    const pts=logs.filter(l=>l.date.startsWith(key)).reduce((s,l)=>s+parseFloat(l.points||0),0);
+    months.push({label:MHE[d.getMonth()].slice(0,3),pts,target,cur:i===0});
+  }
+  const CHART_H=60;
+  const max=Math.max(...months.map(m=>Math.max(m.pts,m.target)),1);
+  const el=document.getElementById(containerId);
+  if(!el)return;
+  el.innerHTML=months.map(m=>{
+    const barH=Math.max(3,Math.round(m.pts/max*CHART_H));
+    const targetY=Math.round(m.target/max*CHART_H);
+    const pct=m.target>0?Math.round(m.pts/m.target*100):0;
+    const color=m.cur?'var(--primary)':pct>=100?'var(--success)':pct>=70?'var(--accent)':'var(--border)';
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;position:relative;height:${CHART_H+20}px">
+      <div style="position:absolute;bottom:${20+targetY}px;left:1px;right:1px;border-top:1.5px dashed var(--accent);opacity:.7"></div>
+      ${m.pts>0?`<div style="position:absolute;bottom:${20+barH+2}px;font-size:9px;font-weight:600;color:${color};left:0;right:0;text-align:center">${Math.round(m.pts)}</div>`:''}
+      <div style="position:absolute;bottom:20px;left:3px;right:3px;height:${barH}px;background:${color};border-radius:4px 4px 0 0"></div>
+      <div style="position:absolute;bottom:4px;font-size:10px;color:var(--text-muted);font-weight:${m.cur?700:400}">${m.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function activityHTML(log, showDelete){
+  const rule=getRuleById(log.ruleId);
+  const delBtn=showDelete?'<button onclick="deleteLog(\''+log.id+'\')" style="background:none;border:none;color:var(--danger);font-size:18px;cursor:pointer;padding:4px;line-height:1" title="מחק">🗑</button>':'';
+  return '<div class="activity-item">'+
+    '<div class="activity-icon">'+(rule.icon||'📋')+'</div>'+
+    '<div class="activity-info">'+
+      '<div class="activity-title">'+(rule.name||'פעילות')+'</div>'+
+      '<div class="activity-meta">'+fmtDate(log.date)+' · '+catHe(rule.category)+'</div>'+
+    '</div>'+
+    '<div style="display:flex;align-items:center;gap:6px">'+
+      '<div class="activity-points">+'+fmtPts(log.points)+'</div>'+
+      delBtn+
+    '</div>'+
+  '</div>';
+}
+
+async function deleteLog(id){
+  if(!confirm('למחוק רשומה זו?'))return;
+  try{
+    await sbDelete('logs',id);
+    _logs=_logs.filter(l=>l.id!==id);
+    renderHistory();renderDashboard();showToast('הרשומה נמחקה');
+  }catch(e){showToast('שגיאה במחיקה: '+e.message);}
+}
+
+// ═══ LOG PAGE ═══
+function initLogPage(){
+  logState={category:null,selectedRuleId:null,nonClinicalRuleId:null};
+  document.querySelectorAll('#cat-pills .pill').forEach(p=>p.classList.remove('active'));
+  document.getElementById('sub-pill-list').innerHTML='';
+  document.getElementById('non-clinical-list').innerHTML='';
+  document.getElementById('timed-group').classList.add('hidden');
+  document.getElementById('timed-duration').value='';
+  document.getElementById('log-notes').value='';
+  document.getElementById('points-display').textContent='0';
+  initDateSelects();
+}
+
+function selectCategory(btn,cat){
+  logState.category=cat;logState.selectedRuleId=null;logState.nonClinicalRuleId=null;
+  document.querySelectorAll('#cat-pills .pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  const rules=_rules.filter(r=>r.category===cat);
+  if(cat==='non-clinical'){
+    document.getElementById('sub-pill-list').innerHTML='';
+    document.getElementById('timed-group').classList.remove('hidden');
+    renderNonClinicalList(rules);
+  } else {
+    document.getElementById('non-clinical-list').innerHTML='';
+    document.getElementById('timed-group').classList.add('hidden');
+    renderSubList(rules);
+  }
+  calcPoints();
+}
+function renderSubList(rules){
+  const el=document.getElementById('sub-pill-list');
+  el.innerHTML=rules.map(r=>'<button class="sub-pill" onclick="pickSubRule(this,\''+r.id+'\')">'+r.icon+' '+r.name+'</button>').join('');
+}
+function renderNonClinicalList(rules){
+  const el=document.getElementById('non-clinical-list');
+  el.innerHTML=rules.map(r=>'<button class="sub-pill" onclick="pickNCRule(this,\''+r.id+'\')">'+r.icon+' '+r.name+'</button>').join('');
+}
+function pickSubRule(btn,id){
+  document.querySelectorAll('#sub-pill-list .sub-pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');logState.selectedRuleId=id;calcPoints();
+}
+function pickNCRule(btn,id){
+  document.querySelectorAll('#non-clinical-list .sub-pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');logState.nonClinicalRuleId=id;calcPoints();
+}
+function calcPoints(){
+  let pts=0;
+  if(logState.category==='non-clinical'){
+    const r=_rules.find(r=>r.id===logState.nonClinicalRuleId);
+    const m=parseFloat(document.getElementById('timed-duration')?.value)||0;
+    if(r&&m>0)pts=Math.round((m/30)*r.points*100)/100;
+  } else {
+    const r=_rules.find(r=>r.id===logState.selectedRuleId);
+    pts=r?r.points:0;
+  }
+  document.getElementById('points-display').textContent=fmtPts(pts);
+  return pts;
+}
+async function submitLog(){
+  const pts=calcPoints();
+  const date=document.getElementById('log-date').value;
+  if(!date){showToast('נא לבחור תאריך');return;}
+  if(pts<=0){showToast('לא חושבו נקודות – בדוק בחירה/זמן');return;}
+  const ruleId=logState.category==='non-clinical'?logState.nonClinicalRuleId:logState.selectedRuleId;
+  if(!ruleId){showToast('נא לבחור פעילות');return;}
+  showLoading(true);
+  try{
+    const newLog=await sbInsert('logs',{
+      id:'l'+Date.now(),
+      user_id:currentUser.id,
+      rule_id:ruleId,
+      points:pts,
+      date,
+      notes:document.getElementById('log-notes').value.trim(),
+      status:'approved'
+    });
+    // Add to cache with normalised fields
+    _logs.push({...newLog,userId:newLog.user_id,ruleId:newLog.rule_id,createdAt:Date.now()});
+    showToast('✅ הפעילות נרשמה! +'+fmtPts(pts)+' נקודות');
+    initLogPage();renderDashboard();
+  }catch(e){showToast('שגיאה בשמירה: '+e.message);}
+  finally{showLoading(false);}
+}
+
+// ═══ HISTORY ═══
+let histCurrentMonth=null;
+function renderHistory(selectedMonth){
+  if(selectedMonth)histCurrentMonth=selectedMonth;
+  if(!histCurrentMonth)histCurrentMonth=tmKey();
+  buildMonthScroller('month-scroller',histCurrentMonth,'selectHistMonth');
+  applyHistFilters();
+}
+function selectHistMonth(key){
+  histCurrentMonth=key;
+  buildMonthScroller('month-scroller',key,'selectHistMonth');
+  applyHistFilters();
+}
+function applyHistFilters(){
+  const monthKey=histCurrentMonth||tmKey();
+  const catFilter=document.getElementById('hist-cat-filter')?.value||'';
+  const sortMode=document.getElementById('hist-sort')?.value||'date-desc';
+  const allMonthLogs=getMyLogs().filter(l=>l.date.startsWith(monthKey));
+  let logs=[...allMonthLogs];
+  if(catFilter)logs=logs.filter(l=>getRuleById(l.ruleId).category===catFilter);
+  logs.sort((a,b)=>{
+    if(sortMode==='date-asc')return a.date.localeCompare(b.date);
+    if(sortMode==='pts-desc')return parseFloat(b.points)-parseFloat(a.points);
+    if(sortMode==='pts-asc')return parseFloat(a.points)-parseFloat(b.points);
+    return b.date.localeCompare(a.date);
+  });
+  const totalPts=allMonthLogs.reduce((s,l)=>s+parseFloat(l.points||0),0);
+  const [y,mo]=monthKey.split('-').map(Number);
+  const target=calcMonthlyTarget(y,mo-1);
+  const pct=Math.min(100,Math.round(totalPts/target*100));
+  const maxPay=getMaxPay(currentUser);
+  const pay=Math.round(Math.min(1,target>0?totalPts/target:0)*maxPay);
+  const ptVal=target>0?(maxPay/target).toFixed(2):0;
+  document.getElementById('history-stats').innerHTML=
+    '<div class="card" style="padding:14px 18px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+
+      '<span style="font-size:13px;color:var(--text-muted)">'+allMonthLogs.length+' פעילויות | ערך נקודה: ₪'+ptVal+'</span>'+
+    '</div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">'+
+      '<span style="font-family:\'DM Serif Display\',serif;font-size:28px;color:var(--primary)">'+fmtPts(totalPts)+' נק.</span>'+
+      '<span style="font-size:15px;font-weight:600;color:var(--primary)">₪'+pay+'</span>'+
+    '</div>'+
+    '<div class="progress-bar-wrap" style="background:var(--border)"><div class="progress-bar-fill" style="width:'+pct+'%"></div></div>'+
+    '<div style="font-size:12px;color:var(--text-muted);margin-top:4px">'+pct+'% מיעד '+target+' נק.</div>'+
+    '</div>';
+  renderMonthTrend(getMyLogs(),'hist-trend-bars');
+  document.getElementById('history-list').innerHTML=logs.length?
+    '<div class="card" style="padding:8px 20px">'+logs.map(l=>activityHTML(l,true)).join('')+'</div>':
+    '<p class="text-muted">אין פעילויות'+(catFilter?' בסוג זה':'')+' בחודש זה.</p>';
+}
+
+// ═══ ADMIN ═══
+let adminCurrentMonth=null;
+function renderAdmin(){
+  buildMonthScroller('admin-month-scroller',adminCurrentMonth||tmKey(),'selectAdminMonth');
+  renderAdminOverview();renderRulesList();renderAdminSettings();
+}
+function showAdminNav(sub,btn){
+  showAdminSub(sub);
+  document.querySelectorAll('#nav-admin .nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function showAdminSub(sub){
+  ['overview','detail','rules','settings'].forEach(s=>{
+    const el=document.getElementById('admin-sub-'+s);
+    if(el)el.classList.toggle('hidden',s!==sub);
+  });
+}
+function selectAdminMonth(key){
+  adminCurrentMonth=key;
+  buildMonthScroller('admin-month-scroller',key,'selectAdminMonth');
+  renderAdminOverview();
+}
+function renderAdminOverview(){
+  const users=_users.filter(u=>u.role==='nutritionist');
+  const logs=_logs;
+  const monthKey=adminCurrentMonth||tmKey();
+  const [y,mo]=monthKey.split('-').map(Number);
+  const target=calcMonthlyTarget(y,mo-1);
+  const el=document.getElementById('admin-nutri-list');
+  if(!users.length){el.innerHTML='<p class="text-muted">אין תזונאים עדיין.</p>';return;}
+  el.innerHTML=users.map(u=>{
+    const ul=logs.filter(l=>l.userId===u.id&&l.date.startsWith(monthKey));
+    const pts=ul.reduce((s,l)=>s+parseFloat(l.points||0),0);
+    const pct=Math.min(100,Math.round(pts/target*100));
+    const pay=calcPay(u,pts,target);
+    return '<div class="nutri-row" onclick="showNutriDetail(\''+u.id+'\')">'+
+      '<div class="nutri-avatar">'+u.avatar+'</div>'+
+      '<div class="nutri-info">'+
+        '<div class="nutri-name">'+u.name+'</div>'+
+        '<div class="nutri-meta">'+ul.length+' פעילויות | ₪'+pay+'</div>'+
+        '<div class="mini-bar"><div class="mini-bar-fill" style="width:'+pct+'%"></div></div>'+
+      '</div>'+
+      '<div class="nutri-pts"><div class="pts-num">'+fmtPts(pts)+'</div><div class="pts-pct">'+pct+'%</div></div>'+
+    '</div>';
+  }).join('');
+}
+function showNutriDetail(userId){
+  const user=_users.find(u=>u.id===userId);if(!user)return;
+  const logs=_logs.filter(l=>l.userId===userId);
+  const monthKey=adminCurrentMonth||tmKey();
+  const [y,mo]=monthKey.split('-').map(Number);
+  const target=calcMonthlyTarget(y,mo-1);
+  const ml=logs.filter(l=>l.date.startsWith(monthKey));
+  const pts=ml.reduce((s,l)=>s+parseFloat(l.points||0),0);
+  const pct=Math.min(100,Math.round(pts/target*100));
+  const pay=calcPay(user,pts,target),maxPay=getMaxPay(user);
+  const sv=user.seniority||0;
+  const sLabel=sv<2?'0-2 שנות ותק':sv<4?'2-4 שנות ותק':'4+ שנות ותק';
+  document.getElementById('nutri-detail-content').innerHTML=
+    '<div class="page-title">'+user.name+'</div>'+
+    '<p class="page-subtitle">'+sLabel+' | יעד: '+target+' נק. | '+MHE[mo-1]+' '+y+'</p>'+
+    '<div class="points-hero" style="margin-bottom:16px">'+
+      '<div class="month-label">'+MHE[mo-1]+' '+y+'</div>'+
+      '<div class="points-main"><div class="points-number">'+fmtPts(pts)+'</div><div class="points-target">/ '+target+'</div></div>'+
+      '<div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:'+pct+'%"></div></div>'+
+      '<div class="progress-label">'+pct+'% מהיעד החודשי</div>'+
+    '</div>'+
+    '<div class="card" style="margin-bottom:16px">'+
+      '<div class="card-title">💰 אמדן שכר חודשי</div>'+
+      '<div style="display:flex;justify-content:space-between;margin-bottom:6px">'+
+        '<span style="font-size:13px;color:var(--text-muted)">'+sLabel+'</span>'+
+        '<span style="font-size:13px;color:var(--text-muted)">מקסימום: ₪'+maxPay+'</span>'+
+      '</div>'+
+      '<div style="font-family:\'DM Serif Display\',serif;font-size:38px;color:var(--primary)">₪ '+pay+'</div>'+
+      '<div class="progress-bar-wrap" style="margin-top:10px;background:var(--border)"><div class="progress-bar-fill" style="width:'+pct+'%"></div></div>'+
+    '</div>'+
+    '<div class="card-title">פעילויות החודש</div>'+
+    (ml.length?'<div class="card" style="padding:8px 20px">'+ml.map(l=>activityHTML(l,false)).join('')+'</div>':'<p class="text-muted">אין פעילויות החודש.</p>');
+  showAdminSub('detail');
+}
+
+// ═══ RULES ═══
+function renderRulesList(){
+  const groups=[
+    {cat:'assessment',label:'הערכה תזונתית',icon:'📊'},
+    {cat:'followup',label:'מעקב חוזר',icon:'🔄'},
+    {cat:'general',label:'כללי',icon:'📋'},
+    {cat:'non-clinical',label:'פעולות לא טיפוליות',icon:'⏱'},
+  ];
+  const rules=_rules;
+  let html='';
+  groups.forEach(g=>{
+    const gr=rules.filter(r=>r.category===g.cat);
+    if(!gr.length)return;
+    html+='<div class="card-title" style="margin-top:16px">'+g.icon+' '+g.label+'</div>';
+    html+=gr.map(r=>{
+      const isNC=r.category==='non-clinical';
+      const ptsLabel=isNC?'לפי זמן':fmtPts(r.points)+' נק.';
+      return '<div class="rule-card">'+
+        '<div class="rule-icon">'+(r.icon||'📋')+'</div>'+
+        '<div class="rule-info"><div class="rule-name">'+r.name+'</div><div class="rule-desc">'+ptsLabel+'</div></div>'+
+        '<div style="display:flex;gap:6px;align-items:center">'+
+          '<button onclick="showEditRuleModal(\''+r.id+'\')" style="background:var(--accent-light);border:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px">✏️</button>'+
+          '<button onclick="deleteRule(\''+r.id+'\')" style="background:var(--danger-light);border:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;color:var(--danger)">🗑</button>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+  });
+  document.getElementById('rules-list').innerHTML=html;
+}
+function showAddRuleModal(){
+  let html='<div class="modal-title">הוסף כלל נקודות</div>';
+  html+='<div class="form-group"><label>סוג פעילות</label><select id="nr-cat" onchange="toggleRuleFields()"><option value="assessment">הערכה תזונתית</option><option value="followup">מעקב חוזר</option><option value="general">כללי</option><option value="non-clinical">פעולות לא טיפוליות</option></select></div>';
+  html+='<div class="form-group"><label>שם הפעילות</label><input type="text" id="nr-name" placeholder="לדוגמה: ייעוץ תזונתי"></div>';
+  html+='<div class="form-group"><label>סמל</label><input type="text" id="nr-icon" value="📋" maxlength="2"></div>';
+  html+='<div class="form-group" id="nr-pts-group"><label>נקודות</label><input type="number" id="nr-pts" placeholder="1" min="0.5" step="0.5"></div>';
+  html+='<div id="nr-nc-note" style="display:none;background:var(--accent-light);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--primary);margin-bottom:12px">⏱ ניקוד אוטומטי: נקודה לכל 30 דקות</div>';
+  html+='<button class="btn btn-primary" id="nr-save-btn">שמור כלל</button>';
+  openModal(html);
+  document.getElementById('nr-save-btn').onclick=saveNewRule;
+}
+function toggleRuleFields(){
+  const isNC=document.getElementById('nr-cat')?.value==='non-clinical';
+  const pg=document.getElementById('nr-pts-group');
+  const note=document.getElementById('nr-nc-note');
+  if(pg)pg.style.display=isNC?'none':'block';
+  if(note)note.style.display=isNC?'block':'none';
+}
+async function saveNewRule(){
+  const name=(document.getElementById('nr-name')?.value||'').trim();
+  const cat=document.getElementById('nr-cat')?.value||'assessment';
+  const isNC=cat==='non-clinical';
+  const pts=isNC?1:parseFloat(document.getElementById('nr-pts')?.value||0);
+  if(!name){showToast('נא למלא שם פעילות');return;}
+  if(!isNC&&(isNaN(pts)||pts<=0)){showToast('נא למלא נקודות תקינות');return;}
+  const icon=(document.getElementById('nr-icon')?.value||'').trim()||'📋';
+  const pType=isNC?'per30min':'fixed';
+  try{
+    const r=await sbInsert('rules',{id:'r'+Date.now(),name,category:cat,icon,points:pts,points_type:pType});
+    _rules.push({...r,pointsType:r.points_type});
+    closeModal();renderRulesList();
+    if(document.getElementById('page-log').classList.contains('active'))initLogPage();
+    showToast('הכלל נוסף!');
+  }catch(e){showToast('שגיאה: '+e.message);}
+}
+async function deleteRule(id){
+  if(!confirm('להסיר כלל זה?'))return;
+  try{
+    await sbDelete('rules',id);
+    _rules=_rules.filter(r=>r.id!==id);
+    renderRulesList();
+    if(document.getElementById('page-log').classList.contains('active'))initLogPage();
+    showToast('הכלל הוסר');
+  }catch(e){showToast('שגיאה: '+e.message);}
+}
+function showEditRuleModal(id){
+  const r=_rules.find(r=>r.id===id);if(!r)return;
+  const isNC=r.category==='non-clinical';
+  const catLabel={assessment:'הערכה תזונתית',followup:'מעקב חוזר',general:'כללי','non-clinical':'פעולות לא טיפוליות'}[r.category]||r.category;
+  let html='<div class="modal-title">עריכת כלל</div>';
+  html+='<div style="background:var(--accent-light);border-radius:10px;padding:8px 14px;font-size:13px;margin-bottom:16px">'+catLabel+'</div>';
+  html+='<div class="form-group"><label>שם הפעילות</label><input type="text" id="er-name"></div>';
+  html+='<div class="form-group"><label>סמל</label><input type="text" id="er-icon" maxlength="2"></div>';
+  if(isNC){
+    html+='<div style="background:var(--accent-light);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--primary);margin-bottom:12px">⏱ ניקוד אוטומטי: נקודה לכל 30 דקות</div>';
+  } else {
+    html+='<div class="form-group"><label>נקודות</label><input type="number" id="er-pts" min="0.5" step="0.5"></div>';
+  }
+  html+='<button class="btn btn-primary" id="er-save-btn">שמור שינויים</button>';
+  openModal(html);
+  document.getElementById('er-name').value=r.name;
+  document.getElementById('er-icon').value=r.icon||'📋';
+  if(!isNC)document.getElementById('er-pts').value=r.points;
+  document.getElementById('er-save-btn').onclick=function(){saveEditRule(id);};
+}
+async function saveEditRule(id){
+  const name=document.getElementById('er-name').value.trim();
+  if(!name){showToast('נא למלא שם');return;}
+  const icon=document.getElementById('er-icon').value.trim()||'📋';
+  const upd={name,icon};
+  const ptsEl=document.getElementById('er-pts');
+  if(ptsEl){const pts=parseFloat(ptsEl.value);if(isNaN(pts)||pts<=0){showToast('נא למלא נקודות תקינות');return;}upd.points=pts;}
+  try{
+    await sbUpdate('rules',id,upd);
+    const idx=_rules.findIndex(r=>r.id===id);
+    if(idx>-1)Object.assign(_rules[idx],upd);
+    closeModal();renderRulesList();
+    if(document.getElementById('page-log').classList.contains('active'))initLogPage();
+    showToast('הכלל עודכן!');
+  }catch(e){showToast('שגיאה: '+e.message);}
+}
+
+// ═══ SETTINGS / USERS ═══
+function renderAdminSettings(){renderAdminUserList();}
+function renderAdminUserList(){
+  const users=_users.filter(u=>u.role==='nutritionist');
+  const el=document.getElementById('admin-user-list');
+  if(!users.length){el.innerHTML='<p class="text-muted">אין תזונאים עדיין.</p>';return;}
+  el.innerHTML=users.map(u=>{
+    const sv=u.seniority||0;
+    const sLabel=sv<2?'0-2 שנות ותק':sv<4?'2-4 שנות ותק':'4+ שנות ותק';
+    return '<div class="nutri-row" style="cursor:default">'+
+      '<div class="nutri-avatar">'+u.avatar+'</div>'+
+      '<div class="nutri-info"><div class="nutri-name">'+u.name+'</div><div class="nutri-meta">'+sLabel+'</div></div>'+
+      '<div style="display:flex;gap:6px">'+
+        '<button onclick="showEditUserModal(\''+u.id+'\')" style="background:var(--accent-light);border:none;border-radius:8px;padding:6px 10px;cursor:pointer">✏️</button>'+
+        '<button onclick="removeUser(\''+u.id+'\')" style="background:var(--danger-light);border:none;border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--danger)">🗑</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+async function removeUser(id){
+  if(!confirm('להסיר משתמש זה?'))return;
+  try{
+    await sbDelete('users',id);
+    _users=_users.filter(u=>u.id!==id);
+    renderAdminUserList();renderAdminOverview();showToast('המשתמש הוסר');
+  }catch(e){showToast('שגיאה: '+e.message);}
+}
+function showEditUserModal(id){
+  const u=_users.find(u=>u.id===id);if(!u)return;
+  let html='<div class="modal-title">עריכת תזונאי</div>';
+  html+='<div class="form-group"><label>שם</label><input type="text" id="eu-name"></div>';
+  html+='<div class="form-group"><label>ותק (שנים)</label><input type="number" id="eu-seniority" min="0" step="0.5"></div>';
+  html+='<button class="btn btn-primary" id="eu-save-btn">שמור שינויים</button>';
+  openModal(html);
+  document.getElementById('eu-name').value=u.name;
+  document.getElementById('eu-seniority').value=u.seniority||0;
+  document.getElementById('eu-save-btn').onclick=async function(){
+    const name=document.getElementById('eu-name').value.trim();
+    if(!name){showToast('נא למלא שם');return;}
+    const sen=parseFloat(document.getElementById('eu-seniority').value)||0;
+    const avatar=name.split(' ').map(w=>w[0]).join('').slice(0,2);
+    try{
+      await sbUpdate('users',id,{name,seniority:sen,avatar});
+      const idx=_users.findIndex(u=>u.id===id);
+      if(idx>-1)Object.assign(_users[idx],{name,seniority:sen,avatar});
+      closeModal();
+      renderAdminUserList();
+      renderAdminOverview();
+      showToast('✅ הפרטים עודכנו בהצלחה!');
+    }catch(e){showToast('שגיאה: '+e.message);}
+  };
+}
+function showAddUserModal(){
+  openModal(`<div class="modal-title">הוסף תזונאי/ת</div>
+    <div class="form-group"><label>שם מלא</label><input type="text" id="nu-name"></div>
+    <div class="form-group"><label>אימייל</label><input type="email" id="nu-email"></div>
+    <div class="form-group"><label>סיסמה זמנית</label><input type="text" id="nu-pass" placeholder="temp123"></div>
+    <div class="form-group"><label>ותק (שנים)</label><input type="number" id="nu-seniority" value="0" min="0" step="1"></div>
+    <button class="btn btn-primary" onclick="saveNewUser()">הוסף</button>`);
+}
+async function saveNewUser(){
+  const name=document.getElementById('nu-name').value.trim();
+  const email=document.getElementById('nu-email').value.trim().toLowerCase();
+  const pass=document.getElementById('nu-pass').value;
+  if(!name||!email||!pass){showToast('נא למלא את כל השדות');return;}
+  const existing=_users.find(u=>u.email===email);
+  if(existing){showToast('אימייל כבר קיים');return;}
+  const sen=parseFloat(document.getElementById('nu-seniority')?.value)||0;
+  const avatar=name.split(' ').map(w=>w[0]).join('').slice(0,2);
+  try{
+    const u=await sbInsert('users',{id:'u'+Date.now(),name,email,password:pass,role:'nutritionist',seniority:sen,avatar});
+    _users.push(u);
+    closeModal();renderAdminUserList();renderAdminOverview();showToast('התזונאי/ת נוסף/ה!');
+  }catch(e){showToast('שגיאה: '+e.message);}
+}
+function showProfileModal(){
+  const sv=currentUser.seniority||0;
+  const sLabel=sv<2?'0-2 שנות ותק':sv<4?'2-4 שנות ותק':'4+ שנות ותק';
+  openModal(`<div class="modal-title">הפרופיל שלי</div>
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="width:72px;height:72px;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:0 auto 12px">${currentUser.avatar}</div>
+      <div style="font-weight:700;font-size:18px">${currentUser.name}</div>
+      <div style="color:var(--text-muted);font-size:13px">${currentUser.email}</div>
+      ${currentUser.role==='nutritionist'?`<div style="margin-top:6px;background:var(--accent-light);border-radius:8px;padding:4px 12px;font-size:12px;color:var(--primary);display:inline-block">${sLabel}</div>`:''}
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:16px;margin-bottom:16px">
+      <div class="card-title">🔒 שינוי סיסמה</div>
+      <div class="form-group"><label>סיסמה נוכחית</label><input type="password" id="pw-current" placeholder="סיסמה נוכחית"></div>
+      <div class="form-group"><label>סיסמה חדשה</label><input type="password" id="pw-new" placeholder="לפחות 6 תווים"></div>
+      <div class="form-group"><label>אישור סיסמה</label><input type="password" id="pw-confirm" placeholder="הזן שוב"></div>
+      <button class="btn btn-primary" onclick="changePassword()" style="margin-bottom:12px">שמור סיסמה</button>
+    </div>
+    <button class="btn btn-secondary" onclick="doLogout()">התנתק/י</button>`);
+}
+async function changePassword(){
+  const cur=document.getElementById('pw-current')?.value;
+  const nw=document.getElementById('pw-new')?.value;
+  const conf=document.getElementById('pw-confirm')?.value;
+  if(!cur||!nw||!conf){showToast('נא למלא את כל השדות');return;}
+  if(cur!==currentUser.password){showToast('סיסמה נוכחית שגויה');return;}
+  if(nw.length<6){showToast('סיסמה חדשה – לפחות 6 תווים');return;}
+  if(nw!==conf){showToast('הסיסמאות אינן תואמות');return;}
+  try{
+    await sbUpdate('users',currentUser.id,{password:nw});
+    currentUser.password=nw;
+    // Update in _users cache
+    const idx=_users.findIndex(u=>u.id===currentUser.id);
+    if(idx>-1)_users[idx].password=nw;
+    closeModal();showToast('✅ הסיסמה שונתה בהצלחה!');
+  }catch(e){showToast('שגיאה: '+e.message);}
+}
+
+// ═══ SCORING INFO ═══
+function calcMonthDays(y,mo){
+  let d=0,t=new Date(y,mo+1,0).getDate();
+  for(let i=1;i<=t;i++){const w=new Date(y,mo,i).getDay();if(w>=0&&w<=4)d++;}
+  return d;
+}
+function showScoringInfo(){
+  const now=new Date();
+  const target=calcMonthlyTarget(now.getFullYear(),now.getMonth());
+  const days=calcMonthDays(now.getFullYear(),now.getMonth());
+  const rows=[{label:'0-2 שנות ותק',max:2050},{label:'2-4 שנות ותק',max:2870},{label:'4+ שנות ותק',max:4100}];
+  let html='<div class="modal-title">📊 מודל הניקוד</div>';
+  html+='<div style="background:var(--accent-light);border-radius:12px;padding:14px;margin-bottom:16px">';
+  html+='<div style="font-weight:700;margin-bottom:6px">עקרון הניקוד</div>';
+  html+='<div style="font-size:13px;line-height:1.8">כל יום עבודה (א\'–ה\') = <b>14 נקודות</b><br>חודש זה: <b>'+target+' נקודות</b> ('+days+' ימי עבודה)</div>';
+  html+='</div>';
+  html+='<div style="font-weight:700;margin-bottom:8px">סוגי פעילות</div>';
+  html+='<div style="font-size:13px;margin-bottom:16px;line-height:2.2">';
+  html+='📊 <b>הערכה תזונתית</b> — נקודות קבועות לפי כלל<br>';
+  html+='🔄 <b>מעקב חוזר</b> — נקודות קבועות לפי כלל<br>';
+  html+='📋 <b>כללי</b> — נקודות קבועות לפי כלל<br>';
+  html+='⏱ <b>פעולות לא טיפוליות</b> — <b>נקודה לכל 30 דקות</b> (דיוק לדקה)';
+  html+='</div>';
+  html+='<div style="font-weight:700;margin-bottom:8px">טבלת שכר לפי ותק</div>';
+  html+='<div style="border-radius:12px;overflow:hidden;border:1.5px solid var(--border)">';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--primary);color:#fff;padding:8px 12px;font-size:12px;font-weight:700"><span>ותק</span><span style="text-align:center">מקסימום</span><span style="text-align:left">ערך נקודה</span></div>';
+  rows.forEach(r=>{
+    const ptVal=(r.max/target).toFixed(2);
+    html+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;padding:10px 12px;font-size:13px;border-top:1px solid var(--border)">';
+    html+='<span>'+r.label+'</span><span style="text-align:center;font-weight:600;color:var(--primary)">₪'+r.max+'</span><span style="text-align:left;color:var(--text-muted)">₪'+ptVal+'</span></div>';
+  });
+  html+='</div>';
+  html+='<p style="font-size:11px;color:var(--text-muted);margin-top:12px;text-align:center">השכר מחושב יחסית להשגת יעד הנקודות החודשי</p>';
+  openModal(html);
+}
+
+// ═══ EXCEL EXPORT ═══
+function logsToRows(logs){
+  return logs.map(l=>{
+    const r=getRuleById(l.ruleId);
+    return {'תאריך':l.date,'שם פעילות':r.name||'','סוג פעילות':catHe(r.category),'נקודות':l.points,'הערות':l.notes||''};
+  });
+}
+function styledExcelSheet(rows,wb,sheetName){
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=[{wch:12},{wch:30},{wch:20},{wch:10},{wch:24}];
+  ws['!sheetView']=[{rightToLeft:true}];
+  const range=XLSX.utils.decode_range(ws['!ref']||'A1');
+  const headerFill={patternType:'solid',fgColor:{rgb:'1A4F3A'}};
+  const headerFont={bold:true,color:{rgb:'FFFFFF'},sz:11};
+  const borderStyle={style:'thin',color:{rgb:'CCCCCC'}};
+  const fullBorder={top:borderStyle,bottom:borderStyle,left:borderStyle,right:borderStyle};
+  const catColors={'הערכה תזונתית':'E8F5F0','מעקב חוזר':'FDF6E8','כללי':'E8F0FF','פעולות לא טיפוליות':'FDE8E8'};
+  for(let C=range.s.c;C<=range.e.c;C++){
+    const addr=XLSX.utils.encode_cell({r:0,c:C});
+    if(!ws[addr])continue;
+    ws[addr].s={fill:headerFill,font:headerFont,border:fullBorder,alignment:{horizontal:'center',wrapText:true}};
+  }
+  for(let R=1;R<=range.e.r;R++){
+    const catCell=ws[XLSX.utils.encode_cell({r:R,c:2})];
+    const rowFill=catCell&&catColors[catCell.v]?{patternType:'solid',fgColor:{rgb:catColors[catCell.v]}}:{patternType:'solid',fgColor:{rgb:'FFFFFF'}};
+    const isTot=R===range.e.r&&ws[XLSX.utils.encode_cell({r:R,c:1})]?.v==='סה"כ';
+    for(let C=range.s.c;C<=range.e.c;C++){
+      const addr=XLSX.utils.encode_cell({r:R,c:C});
+      if(!ws[addr])ws[addr]={t:'z',v:''};
+      ws[addr].s={fill:isTot?{patternType:'solid',fgColor:{rgb:'1A4F3A'}}:rowFill,font:isTot?{bold:true,color:{rgb:'FFFFFF'}}:{sz:10},border:fullBorder,alignment:{horizontal:C===0||C===4?'center':'right'}};
+    }
+  }
+  XLSX.utils.book_append_sheet(wb,ws,sheetName.slice(0,31));
+}
+function downloadXlsx(wb,filename){
+  try{
+    const out=XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true});
+    const blob=new Blob([out],{type:'application/octet-stream'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=filename;
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);
+    showToast('הקובץ הורד בהצלחה!');
+  }catch(e){showToast('שגיאה בייצוא: '+e.message);}
+}
+function exportNutriExcel(){
+  const monthKey=histCurrentMonth||tmKey();
+  const [y,mo]=monthKey.split('-').map(Number);
+  const target=calcMonthlyTarget(y,mo-1);
+  const maxPay=getMaxPay(currentUser);
+  const logs=_logs.filter(l=>l.date.startsWith(monthKey));
+  if(!logs.length){showToast('אין פעילויות בחודש זה');return;}
+  const wb=XLSX.utils.book_new();
+  const cats=[{cat:'assessment',label:'הערכה תזונתית'},{cat:'followup',label:'מעקב חוזר'},{cat:'general',label:'כללי'},{cat:'non-clinical',label:'פעולות לא טיפוליות'}];
+  cats.forEach(({cat,label})=>{
+    const cl=logs.filter(l=>getRuleById(l.ruleId).category===cat);
+    if(!cl.length)return;
+    const rows=logsToRows(cl);
+    const tot=cl.reduce((s,l)=>s+parseFloat(l.points||0),0);
+    rows.push({'תאריך':'','שם פעילות':'סה"כ','סוג פעילות':label,'נקודות':Math.round(tot*100)/100,'הערות':''});
+    styledExcelSheet(rows,wb,label);
+  });
+  const allPts=logs.reduce((s,l)=>s+parseFloat(l.points||0),0);
+  const pay=calcPay(currentUser,allPts,target);
+  const ptVal=target>0?(maxPay/target).toFixed(2):0;
+  const summaryRows=[
+    {'פרט':'שם','ערך':currentUser.name},
+    {'פרט':'חודש','ערך':MHE[mo-1]+' '+y},
+    {'פרט':'יעד נקודות','ערך':target},
+    {'פרט':'נקודות שנצברו','ערך':Math.round(allPts*100)/100},
+    {'פרט':'% השגה','ערך':Math.min(100,Math.round(allPts/target*100))+'%'},
+    {'פרט':'ערך נקודה (₪)','ערך':ptVal},
+    {'פרט':'שכר מחושב (₪)','ערך':pay},
+    {'פרט':'שכר מקסימלי (₪)','ערך':maxPay},
+  ];
+  const wsSum=XLSX.utils.json_to_sheet(summaryRows);
+  wsSum['!cols']=[{wch:22},{wch:22}];wsSum['!sheetView']=[{rightToLeft:true}];
+  XLSX.utils.book_append_sheet(wb,wsSum,'סיכום');
+  downloadXlsx(wb,'NutriControl_'+currentUser.name+'_'+monthKey+'.xlsx');
+}
+function exportNutriPeriod(type){
+  const now=new Date();
+  const curYear=now.getFullYear();
+  const yearOpts=[curYear,curYear-1,curYear-2].map(y=>`<option value="${y}">${y}</option>`).join('');
+  if(type==='year'){
+    openModal(`<div class="modal-title">📊 דוח שנתי</div>
+      <div class="form-group"><label>בחר שנה</label>
+        <select id="period-year" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:15px">${yearOpts}</select>
+      </div>
+      <button class="btn btn-excel" onclick="doNutriExportYear()">⬇️ ייצא דוח שנתי</button>`);
+    return;
+  }
+  if(type==='quarter'){
+    openModal(`<div class="modal-title">📊 דוח רבעוני</div>
+      <div class="form-group"><label>בחר שנה</label>
+        <select id="period-year" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:15px">${yearOpts}</select>
+      </div>
+      <div class="form-group"><label>בחר רבעון</label>
+        <select id="period-quarter" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:15px">
+          <option value="1">רבעון 1 (ינואר–מרץ)</option>
+          <option value="2">רבעון 2 (אפריל–יוני)</option>
+          <option value="3">רבעון 3 (יולי–ספטמבר)</option>
+          <option value="4">רבעון 4 (אוקטובר–דצמבר)</option>
+        </select>
+      </div>
+      <button class="btn btn-excel" onclick="doNutriExportQuarter()">⬇️ ייצא דוח רבעוני</button>`);
+    const curQ=Math.ceil((now.getMonth()+1)/3);
+    setTimeout(()=>{const el=document.getElementById('period-quarter');if(el)el.value=curQ;},50);
+    return;
+  }
+}
+function doNutriExportYear(){
+  const year=parseInt(document.getElementById('period-year')?.value||new Date().getFullYear());
+  closeModal();
+  let months=[];for(let m=0;m<12;m++)months.push(`${year}-${String(m+1).padStart(2,'0')}`);
+  _runNutriPeriod(months,`שנתי_${year}`);
+}
+function doNutriExportQuarter(){
+  const year=parseInt(document.getElementById('period-year')?.value||new Date().getFullYear());
+  const quarter=parseInt(document.getElementById('period-quarter')?.value||1);
+  closeModal();
+  const startM=(quarter-1)*3;
+  let months=[];for(let m=startM;m<startM+3;m++)months.push(`${year}-${String(m+1).padStart(2,'0')}`);
+  _runNutriPeriod(months,`רבעון${quarter}_${year}`);
+}
+function _runNutriPeriod(months,label){
+  const allLogs=_logs;
+  const cats=['assessment','followup','general','non-clinical'];
+  const wb=XLSX.utils.book_new();
+  const rows=months.map(mk=>{
+    const [y,mo]=mk.split('-').map(Number);
+    const target=calcMonthlyTarget(y,mo-1);
+    const ul=_logs.filter(l=>l.date.startsWith(mk));
+    const row={'חודש':MHE[mo-1]+' '+y,'יעד':target};
+    let total=0;
+    cats.forEach(cat=>{const pts=ul.filter(l=>getRuleById(l.ruleId).category===cat).reduce((s,l)=>s+parseFloat(l.points||0),0);row[catHe(cat)]=Math.round(pts*100)/100;total+=pts;});
+    row['סה"כ נקודות']=Math.round(total*100)/100;
+    row['% השגה']=Math.min(100,Math.round(total/target*100))+'%';
+    row['שכר מחושב (₪)']=calcPay(currentUser,total,target);
+    row['שכר מקסימלי (₪)']=getMaxPay(currentUser);
+    return row;
+  });
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!sheetView']=[{rightToLeft:true}];
+  XLSX.utils.book_append_sheet(wb,ws,currentUser.name.slice(0,31));
+  downloadXlsx(wb,`NutriControl_${currentUser.name}_${label}.xlsx`);
+}
+function exportAdminExcel(){
+  if(!_users.length||!_rules.length){showToast('הנתונים עדיין נטענים, נסה שוב');return;}
+  const monthKey=adminCurrentMonth||tmKey();
+  const [y,mo]=monthKey.split('-').map(Number);
+  const target=calcMonthlyTarget(y,mo-1);
+  const users=_users.filter(u=>u.role==='nutritionist');
+  if(!users.length){showToast('אין תזונאים במערכת');return;}
+  const wb=XLSX.utils.book_new();
+  users.forEach(u=>{
+    const ul=_logs.filter(l=>l.userId===u.id&&l.date.startsWith(monthKey));
+    const rows=ul.length?logsToRows(ul):[{'תאריך':'','שם פעילות':'אין פעילויות','סוג פעילות':'','נקודות':0,'הערות':''}];
+    const tot=ul.reduce((s,l)=>s+parseFloat(l.points||0),0);
+    if(ul.length)rows.push({'תאריך':'','שם פעילות':'סה"כ','סוג פעילות':'','נקודות':Math.round(tot*100)/100,'הערות':''});
+    styledExcelSheet(rows,wb,u.name.slice(0,31));
+  });
+  const summaryRows=users.map(u=>{
+    const ul=_logs.filter(l=>l.userId===u.id&&l.date.startsWith(monthKey));
+    const pts=ul.reduce((s,l)=>s+parseFloat(l.points||0),0);
+    const pay=calcPay(u,pts,target);
+    const maxPay=getMaxPay(u);
+    const sv=u.seniority||0;
+    return {'שם':u.name,'ותק':sv<2?'0-2':sv<4?'2-4':'4+','נקודות':Math.round(pts*100)/100,'יעד':target,'% השגה':Math.min(100,Math.round(pts/target*100))+'%','שכר מחושב (₪)':pay,'שכר מקסימלי (₪)':maxPay};
+  });
+  const wsAll=XLSX.utils.json_to_sheet(summaryRows);
+  wsAll['!cols']=[{wch:22},{wch:8},{wch:12},{wch:10},{wch:10},{wch:16},{wch:16}];
+  wsAll['!sheetView']=[{rightToLeft:true}];
+  XLSX.utils.book_append_sheet(wb,wsAll,'סיכום');
+  downloadXlsx(wb,'NutriControl_'+monthKey+'.xlsx');
+}
+function exportPeriodExcel(type){
+  if(!_users.length){showToast('הנתונים עדיין נטענים, נסה שוב');return;}
+  const now=new Date();
+  const curYear=now.getFullYear();
+  // Build year options (last 3 years)
+  const yearOpts=[curYear,curYear-1,curYear-2].map(y=>`<option value="${y}">${y}</option>`).join('');
+  if(type==='year'){
+    const html=`<div class="modal-title">📊 דוח שנתי</div>
+      <div class="form-group"><label>בחר שנה</label>
+        <select id="period-year" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:15px">${yearOpts}</select>
+      </div>
+      <button class="btn btn-excel" onclick="doExportYear()">⬇️ ייצא דוח שנתי</button>`;
+    openModal(html);
+    return;
+  }
+  if(type==='quarter'){
+    const html=`<div class="modal-title">📊 דוח רבעוני</div>
+      <div class="form-group"><label>בחר שנה</label>
+        <select id="period-year" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:15px">${yearOpts}</select>
+      </div>
+      <div class="form-group"><label>בחר רבעון</label>
+        <select id="period-quarter" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:10px;font-family:Rubik,sans-serif;font-size:15px">
+          <option value="1">רבעון 1 (ינואר–מרץ)</option>
+          <option value="2">רבעון 2 (אפריל–יוני)</option>
+          <option value="3">רבעון 3 (יולי–ספטמבר)</option>
+          <option value="4">רבעון 4 (אוקטובר–דצמבר)</option>
+        </select>
+      </div>
+      <button class="btn btn-excel" onclick="doExportQuarter()">⬇️ ייצא דוח רבעוני</button>`;
+    openModal(html);
+    // Default to current quarter
+    const curQ=Math.ceil((now.getMonth()+1)/3);
+    if(document.getElementById('period-quarter'))document.getElementById('period-quarter').value=curQ;
+    return;
+  }
+}
+function doExportYear(){
+  const year=parseInt(document.getElementById('period-year')?.value||new Date().getFullYear());
+  closeModal();
+  _runPeriodExport('year',year,null);
+}
+function doExportQuarter(){
+  const year=parseInt(document.getElementById('period-year')?.value||new Date().getFullYear());
+  const quarter=parseInt(document.getElementById('period-quarter')?.value||1);
+  closeModal();
+  _runPeriodExport('quarter',year,quarter);
+}
+function _runPeriodExport(type,year,quarter){
+  let months=[];
+  if(type==='year'){
+    for(let m=0;m<12;m++)months.push(`${year}-${String(m+1).padStart(2,'0')}`);
+  }else{
+    const startM=(quarter-1)*3;
+    for(let m=startM;m<startM+3;m++)months.push(`${year}-${String(m+1).padStart(2,'0')}`);
+  }
+  const users=_users.filter(u=>u.role==='nutritionist');
+  const cats=['assessment','followup','general','non-clinical'];
+  const wb=XLSX.utils.book_new();
+  users.forEach(u=>{
+    const rows=months.map(mk=>{
+      const [y,mo]=mk.split('-').map(Number);
+      const target=calcMonthlyTarget(y,mo-1);
+      const ul=_logs.filter(l=>l.userId===u.id&&l.date.startsWith(mk));
+      const row={'חודש':MHE[mo-1]+' '+y,'יעד':target};
+      let total=0;
+      cats.forEach(cat=>{const pts=ul.filter(l=>getRuleById(l.ruleId).category===cat).reduce((s,l)=>s+parseFloat(l.points||0),0);row[catHe(cat)]=Math.round(pts*100)/100;total+=pts;});
+      row['סה"כ']=Math.round(total*100)/100;
+      row['% השגה']=Math.min(100,Math.round(total/target*100))+'%';
+      row['שכר (₪)']=calcPay(u,total,target);
+      return row;
+    });
+    const ws=XLSX.utils.json_to_sheet(rows);
+    ws['!sheetView']=[{rightToLeft:true}];
+    XLSX.utils.book_append_sheet(wb,ws,u.name.slice(0,31));
+  });
+  // Cross-user summary
+  const summaryRows=users.map(u=>{
+    const row={'שם':u.name};
+    let grandTotal=0;
+    months.forEach(mk=>{
+      const [y,mo]=mk.split('-').map(Number);
+      const ul=_logs.filter(l=>l.userId===u.id&&l.date.startsWith(mk));
+      const pts=ul.reduce((s,l)=>s+parseFloat(l.points||0),0);
+      row[MHE[mo-1]+"'"+(String(y).slice(2))]=Math.round(pts*100)/100;
+      grandTotal+=pts;
+    });
+    row['סה"כ']=Math.round(grandTotal*100)/100;
+    return row;
+  });
+  const wsSummary=XLSX.utils.json_to_sheet(summaryRows);
+  wsSummary['!sheetView']=[{rightToLeft:true}];
+  XLSX.utils.book_append_sheet(wb,wsSummary,'סיכום');
+  const label=type==='quarter'?`רבעון${quarter}_${year}`:`שנתי_${year}`;
+  downloadXlsx(wb,`NutriControl_${label}.xlsx`);
+}
+
+// ═══ NAV ═══
+function showPage(name,btn){
+  document.querySelectorAll('#nutri-pages .page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('#nav-nutritionist .nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(name==='dashboard')renderDashboard();
+  else if(name==='history')renderHistory();
+  else if(name==='log')initLogPage();
+}
+function openModal(html){document.getElementById('modal-body').innerHTML=html;document.getElementById('modal-overlay').classList.remove('hidden');}
+function closeModal(e){if(!e||e.target===document.getElementById('modal-overlay'))document.getElementById('modal-overlay').classList.add('hidden');}
+function showLoading(on){
+  let el=document.getElementById('loading-overlay');
+  if(!el){
+    el=document.createElement('div');
+    el.id='loading-overlay';
+    el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center';
+    el.innerHTML='<div style="background:#fff;border-radius:16px;padding:24px 32px;font-family:Rubik,sans-serif;font-size:15px;color:#0a3d2e;font-weight:600">⏳ טוען...</div>';
+    document.body.appendChild(el);
+  }
+  el.style.display=on?'flex':'none';
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+// ═══ INIT ═══
+document.addEventListener('DOMContentLoaded',async function(){
+  const savedId=SESSION.get();
+  if(savedId){
+    showLoading(true);
+    try{
+      const users=await sbWhere('users','id',savedId);
+      if(users.length){
+        currentUser=users[0];
+        await loadCache();
+        document.getElementById('auth-screen').style.display='none';
+        launchApp();
+        return;
+      }
+    }catch(e){console.warn('Auto-login failed',e);}
+    finally{showLoading(false);}
+  }
+  // No valid session — show auth screen (already visible by default)
+});
+
+</script>
+</body>
+</html>
